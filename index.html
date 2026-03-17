@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BAGCRAFT — 인플루언서 가방 제작 플랫폼</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brand: #C8955A;
+      --bg: #f9f6f2;
+      --surface: #ffffff;
+      --surface2: #f4f0eb;
+      --border: rgba(0,0,0,0.09);
+      --text: #1a1a1a;
+      --text2: #666;
+      --radius: 12px;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    nav {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+      height: 56px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    }
+    .brand { font-size: 17px; font-weight: 700; letter-spacing: -0.4px; }
+    .brand span { color: var(--brand); }
+    .tabs { display: flex; gap: 4px; }
+    .tab { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; cursor: pointer; font-size: 13px; color: var(--text2); transition: all .15s; font-family: inherit; }
+    .tab.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .screen { display: none; padding: 20px 24px; max-width: 1080px; margin: 0 auto; }
+    .screen.active { display: block; }
+
+    .design-layout { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+    @media(max-width:720px){ .design-layout { grid-template-columns:1fr; } }
+
+    .preview-panel {
+      background: var(--surface2); border-radius: var(--radius);
+      padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+    .bag-preview { width: 240px; height: 260px; }
+    .bag-preview svg { width: 100%; height: 100%; }
+    .preview-name { font-size: 13px; color: var(--text2); text-align: center; }
+    .btn-dark { width: 100%; padding: 12px; background: var(--text); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: opacity .15s; }
+    .btn-dark:hover { opacity: .82; }
+
+    .options-panel { display: flex; flex-direction: column; gap: 12px; }
+    .opt-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .opt-title { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 10px; }
+
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: transparent; cursor: pointer; font-size: 13px; color: var(--text2); transition: all .12s; font-family: inherit; }
+    .chip.selected { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+    .color-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+    .color-chip { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2.5px solid transparent; transition: all .12s; }
+    .color-chip.selected { border-color: var(--text); transform: scale(1.1); }
+
+    .size-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .size-card { padding: 8px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; text-align: center; background: transparent; font-family: inherit; transition: all .12s; }
+    .size-card.selected { border-color: var(--brand); background: #fdf6ee; }
+    .size-card .sl { font-size: 14px; font-weight: 600; }
+    .size-card .sd { font-size: 11px; color: var(--text2); }
+
+    .acc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .acc-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; font-size: 13px; font-family: inherit; background: transparent; transition: all .12s; }
+    .acc-item.selected { border-color: var(--brand); background: #fdf6ee; }
+
+    .sell-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media(max-width:720px){ .sell-layout { grid-template-columns:1fr; } }
+    .sell-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .sell-ttl { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+    .fr { margin-bottom: 13px; }
+    .fl { font-size: 11px; color: var(--text2); margin-bottom: 4px; display: block; font-weight: 500; }
+    input[type=text], input[type=number], textarea {
+      width: 100%; padding: 8px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 13px; font-family: inherit; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--brand); }
+    textarea { resize: vertical; min-height: 70px; }
+    .price-row { display: flex; gap: 8px; align-items: center; }
+    .currency { font-size: 18px; color: var(--text2); }
+    .profit-box { background: var(--surface2); border-radius: 8px; padding: 12px 14px; margin-top: 12px; }
+    .profit-lbl { font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+    .profit-val { font-size: 22px; font-weight: 700; color: var(--brand); }
+
+    .mini-prev { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--surface2); border-radius: 8px; margin-bottom: 14px; }
+    .mini-prev svg { width: 60px; height: 66px; flex-shrink: 0; }
+    .mini-name { font-size: 14px; font-weight: 600; }
+    .mini-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+    .mtag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--text2); }
+
+    .store-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .store-title { font-size: 21px; font-weight: 700; }
+    .store-badge { font-size: 12px; padding: 4px 12px; border-radius: 12px; background: #f5eddf; color: #7a4f1e; border: 1px solid var(--brand); }
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 14px; }
+    .product-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: all .15s; }
+    .product-card:hover { border-color: var(--brand); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.1); }
+    .product-img { background: var(--surface2); padding: 16px; display: flex; justify-content: center; }
+    .product-img svg { width: 80px; height: 90px; }
+    .product-info { padding: 12px; }
+    .product-name { font-size: 14px; font-weight: 600; }
+    .product-price { font-size: 15px; font-weight: 700; color: var(--brand); margin-top: 4px; }
+    .product-stock { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .sold-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #eaf3de; color: #3b6d11; margin-top: 4px; }
+    .empty-state { grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--text2); }
+    .empty-icon { font-size: 44px; margin-bottom: 12px; }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #1a1a1a; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 13px; transition: transform .28s; z-index: 999; pointer-events: none; white-space: nowrap; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    footer { text-align: center; padding: 28px; color: var(--text2); font-size: 12px; border-top: 1px solid var(--border); margin-top: 40px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">BAG<span>CRAFT</span></div>
+  <div class="tabs">
+    <button class="tab active" onclick="showScreen('design')">디자인</button>
+    <button class="tab" onclick="showScreen('sell')">판매 설정</button>
+    <button class="tab" onclick="showScreen('store')">내 스토어</button>
+  </div>
+</nav>
+
+<!-- DESIGN -->
+<div class="screen active" id="screen-design">
+  <div class="design-layout">
+    <div class="preview-panel">
+      <div class="bag-preview">
+        <svg id="bagSVG" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="preview-name" id="previewLabel">토트백 · 베이지 · 가죽 · M</div>
+      <button class="btn-dark" onclick="showScreen('sell')">판매 설정하기 →</button>
+    </div>
+
+    <div class="options-panel">
+      <div class="opt-card">
+        <div class="opt-title">형태</div>
+        <div class="chip-grid" id="shapeOpts">
+          <button class="chip selected" onclick="sel(this,'shape','토트백')">토트백</button>
+          <button class="chip" onclick="sel(this,'shape','숄더백')">숄더백</button>
+          <button class="chip" onclick="sel(this,'shape','크로스백')">크로스백</button>
+          <button class="chip" onclick="sel(this,'shape','클러치')">클러치</button>
+          <button class="chip" onclick="sel(this,'shape','백팩')">백팩</button>
+          <button class="chip" onclick="sel(this,'shape','버킷백')">버킷백</button>
+        </div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-title">재질</div>
+        <div class="chip-grid" id="matOpts">
+          <button class="chip selected" onclick="sel(this,'material','가죽')">가죽</button>
+          <button class="chip" onclick="sel(this,'material','스웨이드')">스웨이드</button>
+          <button class="chip" onclick="sel(this,'material','캔버스')">캔버스</button>
+          <button class="chip" onclick="sel(this,'material','나일론')">나일론</button>
+          <button class="chip" onclick="sel(this,'material','PU레더')">PU레더</button>
+          <button class="chip" onclick="sel(this,'material','비건레더')">비건레더</button>
+        </div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-title">색상</div>
+        <div class="color-grid">
+          <div class="color-chip selected" style="background:#D4B896" title="베이지" onclick="selColor(this,'베이지','#D4B896')"></div>
+          <div class="color-chip" style="background:#2C2C2C" title="블랙" onclick="selColor(this,'블랙','#2C2C2C')"></div>
+          <div class="color-chip" style="background:#8B4513" title="브라운" onclick="selColor(this,'브라운','#8B4513')"></div>
+          <div class="color-chip" style="background:#E8D8C4" title="아이보리" onclick="selColor(this,'아이보리','#E8D8C4')"></div>
+          <div class="color-chip" style="background:#C75B5B" title="레드" onclick="selColor(this,'레드','#C75B5B')"></div>
+          <div class="color-chip" style="background:#4A6FA5" title="네이비" onclick="selColor(this,'네이비','#4A6FA5')"></div>
+          <div class="color-chip" style="background:#6B8E6B" title="카키" onclick="selColor(this,'카키','#6B8E6B')"></div>
+          <div class="color-chip" style="background:#B8B8B8" title="그레이" onclick="selColor(this,'그레이','#B8B8B8')"></div>
+        </div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-title">크기</div>
+        <div class="size-grid">
+          <button class="size-card" onclick="selSize(this,'S')"><div class="sl">S</div><div class="sd">20×15cm</div></button>
+          <button class="size-card selected" onclick="selSize(this,'M')"><div class="sl">M</div><div class="sd">28×22cm</div></button>
+          <button class="size-card" onclick="selSize(this,'L')"><div class="sl">L</div><div class="sd">36×28cm</div></button>
+        </div>
+      </div>
+
+      <div class="opt-card">
+        <div class="opt-title">악세사리</div>
+        <div class="acc-grid">
+          <button class="acc-item selected" onclick="togAcc(this,'골드 체인')">⛓ 골드 체인</button>
+          <button class="acc-item" onclick="togAcc(this,'실버 잠금쇠')">🔒 실버 잠금쇠</button>
+          <button class="acc-item" onclick="togAcc(this,'키링')">🗝 키링</button>
+          <button class="acc-item" onclick="togAcc(this,'스터드')">✦ 스터드</button>
+          <button class="acc-item" onclick="togAcc(this,'리본')">🎀 리본</button>
+          <button class="acc-item" onclick="togAcc(this,'로고 플레이트')">🪙 로고 플레이트</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SELL -->
+<div class="screen" id="screen-sell">
+  <div class="sell-layout">
+    <div class="sell-card">
+      <div class="sell-ttl">제품 정보</div>
+      <div class="mini-prev">
+        <svg id="miniSVG" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div>
+          <div class="mini-name" id="miniName">나의 커스텀 백</div>
+          <div class="mini-tags" id="miniTags"></div>
+        </div>
+      </div>
+      <div class="fr"><label class="fl">제품 이름</label><input type="text" id="productName" placeholder="예: 썸머 토트백 2025"/></div>
+      <div class="fr"><label class="fl">제품 설명</label><textarea id="productDesc" placeholder="이 가방의 특별한 점을 소개해주세요..."></textarea></div>
+    </div>
+    <div class="sell-card">
+      <div class="sell-ttl">가격 및 수량</div>
+      <div class="fr"><label class="fl">판매 가격</label>
+        <div class="price-row"><span class="currency">₩</span><input type="number" id="salePrice" placeholder="89000" min="0" oninput="calcProfit()" style="flex:1"/></div>
+      </div>
+      <div class="fr"><label class="fl">판매 수량</label><input type="number" id="saleQty" placeholder="50" min="1" oninput="calcProfit()"/></div>
+      <div class="fr"><label class="fl">판매 기간</label>
+        <div class="chip-grid" id="periodOpts">
+          <button class="chip selected" onclick="selPeriod(this)">7일</button>
+          <button class="chip" onclick="selPeriod(this)">14일</button>
+          <button class="chip" onclick="selPeriod(this)">30일</button>
+          <button class="chip" onclick="selPeriod(this)">상시</button>
+        </div>
+      </div>
+      <div class="profit-box">
+        <div class="profit-lbl">예상 최대 수익 (수수료 8% 제외)</div>
+        <div class="profit-val" id="profitNum">₩ —</div>
+      </div>
+      <br/>
+      <button class="btn-dark" onclick="publishProduct()">스토어에 등록하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- STORE -->
+<div class="screen" id="screen-store">
+  <div class="store-header">
+    <div class="store-title">내 스토어</div>
+    <div class="store-badge" id="storeBadge">등록 상품 0개</div>
+  </div>
+  <div class="product-grid" id="productGrid">
+    <div class="empty-state">
+      <div class="empty-icon">👜</div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:8px">아직 등록된 상품이 없어요</div>
+      <div style="font-size:13px">디자인 탭에서 나만의 가방을 만들어보세요</div>
+    </div>
+  </div>
+</div>
+
+<footer>BAGCRAFT © 2025 · 인플루언서 가방 제작 플랫폼</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const STATE = {
+  shape: '토트백', material: '가죽',
+  color: '#D4B896', colorName: '베이지',
+  size: 'M', accessories: ['골드 체인']
+};
+const products = [];
+
+function shadeColor(hex, pct) {
+  const n = parseInt(hex.replace('#',''), 16), a = Math.round(2.55 * pct);
+  const R = Math.max(0, Math.min(255, (n >> 16) + a));
+  const G = Math.max(0, Math.min(255, (n >> 8 & 0xff) + a));
+  const B = Math.max(0, Math.min(255, (n & 0xff) + a));
+  return '#' + (0x1000000 + R*0x10000 + G*0x100 + B).toString(16).slice(1);
+}
+
+function getBagSVG(color, shape, accessories) {
+  const c = color, dark = shadeColor(c,-30), light = shadeColor(c,30);
+  const hasChain = accessories.includes('골드 체인');
+  const hasLock  = accessories.includes('실버 잠금쇠');
+  const hasRibbon = accessories.includes('리본');
+  const hasStuds  = accessories.includes('스터드');
+  const hasLogo   = accessories.includes('로고 플레이트');
+  const hasKeyring = accessories.includes('키링');
+
+  let body = '', handle = '';
+
+  if (shape === '클러치') {
+    body   = `<rect x="30" y="80" width="140" height="90" rx="8" fill="${c}" stroke="${dark}" stroke-width="1.5"/>
+               <rect x="30" y="80" width="140" height="18" rx="8" fill="${dark}"/>`;
+  } else if (shape === '백팩') {
+    body   = `<rect x="40" y="60" width="120" height="140" rx="14" fill="${c}" stroke="${dark}" stroke-width="1.5"/>
+               <rect x="55" y="85" width="90" height="60" rx="6" fill="${light}" stroke="${dark}" stroke-width="1"/>`;
+    handle = `<line x1="70" y1="60" x2="60" y2="30" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>
+               <line x1="130" y1="60" x2="140" y2="30" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>`;
+  } else if (shape === '버킷백') {
+    body   = `<path d="M50 80 Q40 190 100 195 Q160 190 150 80 Z" fill="${c}" stroke="${dark}" stroke-width="1.5"/>
+               <ellipse cx="100" cy="80" rx="50" ry="14" fill="${dark}"/>`;
+    handle = `<path d="M65 80 Q65 45 100 42 Q135 45 135 80" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>`;
+  } else if (shape === '숄더백') {
+    body   = `<rect x="35" y="75" width="130" height="115" rx="12" fill="${c}" stroke="${dark}" stroke-width="1.5"/>`;
+    handle = `<path d="M60 75 Q60 25 150 25" fill="none" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>`;
+  } else if (shape === '크로스백') {
+    body   = `<rect x="45" y="80" width="110" height="100" rx="10" fill="${c}" stroke="${dark}" stroke-width="1.5"/>`;
+    handle = `<line x1="60" y1="80" x2="25" y2="15" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+               <line x1="140" y1="80" x2="175" y2="15" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>`;
+  } else {
+    body   = `<path d="M25 95 L35 195 L165 195 L175 95 Z" fill="${c}" stroke="${dark}" stroke-width="1.5"/>
+               <rect x="25" y="85" width="150" height="16" rx="4" fill="${dark}"/>`;
+    handle = `<path d="M60 85 Q60 35 100 32 Q140 35 140 85" fill="none" stroke="${dark}" stroke-width="6" stroke-linecap="round"/>`;
+  }
+
+  let extras = '';
+  if (hasChain)  extras += `<path d="M80 185 Q90 175 100 185 Q110 175 120 185" fill="none" stroke="#D4AF37" stroke-width="2.5"/><circle cx="100" cy="185" r="4" fill="#D4AF37"/>`;
+  if (hasLock)   extras += `<rect x="90" y="100" width="20" height="15" rx="3" fill="#A8A8A8"/><path d="M93 100 Q93 94 100 94 Q107 94 107 100" fill="none" stroke="#A8A8A8" stroke-width="2.5"/>`;
+  if (hasRibbon) extras += `<path d="M85 110 Q100 100 115 110 Q100 120 85 110Z" fill="#E86B8B" opacity="0.9"/>`;
+  if (hasStuds)  extras += `<circle cx="75" cy="150" r="4" fill="#D4AF37"/><circle cx="125" cy="150" r="4" fill="#D4AF37"/><circle cx="100" cy="165" r="4" fill="#D4AF37"/>`;
+  if (hasLogo)   extras += `<rect x="82" y="130" width="36" height="14" rx="3" fill="${dark}" opacity="0.7"/><text x="100" y="141" text-anchor="middle" fill="${light}" font-size="8" font-family="sans-serif">LOGO</text>`;
+  if (hasKeyring)extras += `<circle cx="155" cy="85" r="7" fill="none" stroke="#D4AF37" stroke-width="2"/><circle cx="155" cy="85" r="3" fill="#D4AF37"/>`;
+
+  return handle + body + extras;
+}
+
+function updatePreview() {
+  const svg = getBagSVG(STATE.color, STATE.shape, STATE.accessories);
+  document.getElementById('bagSVG').innerHTML = svg;
+  document.getElementById('miniSVG').innerHTML = svg;
+  const acc = STATE.accessories.length ? ' · ' + STATE.accessories[0] : '';
+  document.getElementById('previewLabel').textContent = `${STATE.shape} · ${STATE.colorName} · ${STATE.material} · ${STATE.size}${acc}`;
+  const mt = document.getElementById('miniTags');
+  if (mt) mt.innerHTML = [STATE.shape, STATE.material, STATE.colorName, STATE.size].map(t => `<span class="mtag">${t}</span>`).join('');
+}
+
+function sel(el, key, val) {
+  el.closest('.chip-grid').querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected'); STATE[key] = val; updatePreview();
+}
+function selColor(el, name, hex) {
+  document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected'); STATE.color = hex; STATE.colorName = name; updatePreview();
+}
+function selSize(el, val) {
+  document.querySelectorAll('.size-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected'); STATE.size = val;
+}
+function togAcc(el, val) {
+  el.classList.toggle('selected');
+  const i = STATE.accessories.indexOf(val);
+  if (i > -1) STATE.accessories.splice(i, 1); else STATE.accessories.push(val);
+  updatePreview();
+}
+function selPeriod(el) {
+  document.querySelectorAll('#periodOpts .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function calcProfit() {
+  const p = parseFloat(document.getElementById('salePrice').value) || 0;
+  const q = parseFloat(document.getElementById('saleQty').value) || 0;
+  document.getElementById('profitNum').textContent = p*q > 0 ? '₩ ' + Math.round(p*q*0.92).toLocaleString() : '₩ —';
+}
+function showScreen(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + n).classList.add('active');
+  ['design','sell','store'].forEach((s,i) => { if (s===n) document.querySelectorAll('.tab')[i].classList.add('active'); });
+  if (n === 'sell') updatePreview();
+}
+function publishProduct() {
+  const name  = document.getElementById('productName').value || `${STATE.colorName} ${STATE.shape}`;
+  const price = parseInt(document.getElementById('salePrice').value) || 0;
+  const qty   = parseInt(document.getElementById('saleQty').value) || 10;
+  if (!price) { showToast('판매 가격을 입력해주세요'); return; }
+  const svg = getBagSVG(STATE.color, STATE.shape, STATE.accessories);
+  products.push({ name, price, qty, sold: 0, svg, tags: [STATE.shape, STATE.material, STATE.colorName, STATE.size] });
+  renderStore();
+  showToast('스토어에 등록되었습니다!');
+  setTimeout(() => showScreen('store'), 1200);
+}
+function renderStore() {
+  const g = document.getElementById('productGrid');
+  document.getElementById('storeBadge').textContent = `등록 상품 ${products.length}개`;
+  if (!products.length) {
+    g.innerHTML = '<div class="empty-state"><div class="empty-icon">👜</div><div style="font-size:16px;font-weight:600;margin-bottom:8px">아직 등록된 상품이 없어요</div><div style="font-size:13px">디자인 탭에서 나만의 가방을 만들어보세요</div></div>';
+    return;
+  }
+  g.innerHTML = products.map((p, i) => `
+    <div class="product-card" onclick="simSale(${i})">
+      <div class="product-img"><svg viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">${p.svg}</svg></div>
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-price">₩${p.price.toLocaleString()}</div>
+        <div class="product-stock">재고 ${p.qty - p.sold}개 남음</div>
+        ${p.sold > 0 ? `<div class="sold-badge">${p.sold}개 판매됨</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+function simSale(i) {
+  const p = products[i];
+  if (p.qty - p.sold <= 0) { showToast('품절된 상품입니다'); return; }
+  p.sold++; renderStore(); showToast(`${p.name} 1개 판매됨!`);
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+updatePreview();
+</script>
+</body>
+</html>
